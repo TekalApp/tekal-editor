@@ -1,0 +1,15 @@
+[package]
+name = "tekal-core"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Core text model: buffer, line index, selection, undo"
+
+[dependencies]
+memchr = { workspace = true }
+unicode-segmentation = { workspace = true }
+
+[dev-dependencies]
+proptest = "1"
