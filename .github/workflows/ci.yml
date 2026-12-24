@@ -1,0 +1,90 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install Rust
+        if: hashFiles('Cargo.toml') != ''
+        run: |
+          rustup toolchain install 1.99.1 --profile minimal --component rustfmt --component clippy
+          rustup default 1.99.1
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+
+      - name: Cache Cargo and Pub packages
+        if: hashFiles('Cargo.toml') != '' || hashFiles('app/pubspec.yaml') != ''
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            ~/.pub-cache
+            target
+          key: ${{ runner.os }}-rust-1.99.1-flutter-3.50.3-${{ hashFiles('**/Cargo.lock', 'app/pubspec.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-rust-1.99.1-flutter-3.50.3-
+
+      - name: Install Flutter
+        if: hashFiles('app/pubspec.yaml') != ''
+        run: |
+          flutter_dir="$RUNNER_TEMP/flutter"
+          git clone --depth 1 --branch 3.50.3 https://github.com/flutter/flutter.git "$flutter_dir"
+          echo "$flutter_dir/bin" >> "$GITHUB_PATH"
+
+      - name: Install Linux build dependencies
+        if: hashFiles('app/pubspec.yaml') != ''
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev
+
+      - name: Check Rust formatting
+        if: hashFiles('Cargo.toml') != ''
+        run: cargo fmt --all -- --check
+
+      - name: Build Rust workspace
+        if: hashFiles('Cargo.toml') != ''
+        run: cargo build --workspace --all-targets
+
+      - name: Test Rust workspace
+        if: hashFiles('Cargo.toml') != ''
+        run: cargo test --workspace --all-targets
+
+      - name: Run strict clippy
+        if: hashFiles('Cargo.toml') != ''
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+      - name: Check naming constraints
+        if: hashFiles('scripts/check-naming.sh') != ''
+        run: bash scripts/check-naming.sh
+
+      - name: Resolve Flutter dependencies
+        if: hashFiles('app/pubspec.yaml') != ''
+        working-directory: app
+        run: flutter pub get
+
+      - name: Analyze Flutter app
+        if: hashFiles('app/pubspec.yaml') != ''
+        working-directory: app
+        run: flutter analyze
+
+      - name: Test Flutter app
+        if: hashFiles('app/pubspec.yaml') != ''
+        working-directory: app
+        run: flutter test
+
+      - name: Build Flutter Linux release
+        if: hashFiles('app/pubspec.yaml') != ''
+        working-directory: app
+        run: flutter build linux --release
