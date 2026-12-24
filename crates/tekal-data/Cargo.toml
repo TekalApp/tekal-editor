@@ -1,0 +1,11 @@
+[package]
+name = "tekal-data"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Tabular data: streaming CSV parsing, sorting, dedup, statistics"
+
+[dependencies]
+tekal-core = { workspace = true }
