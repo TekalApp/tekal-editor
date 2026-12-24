@@ -1,0 +1,19 @@
+[package]
+name = "tekal-script"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Lua scripting host and sandboxed WASM plugin runtime"
+
+[dependencies]
+tekal-core = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+mlua = { version = "0.10", features = ["send", "vendored"] }
+wasmtime = { version = "27", optional = true }
+
+[features]
+default = []
+wasm = ["dep:wasmtime"]
